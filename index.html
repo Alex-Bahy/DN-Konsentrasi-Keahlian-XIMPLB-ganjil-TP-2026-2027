@@ -227,7 +227,7 @@ td .cell-in:focus{background:#dbeafe;border-radius:4px}
 
   <div class="formula-badge">
     📐 Nilai Rapor = <strong>40% Rata Formatif</strong> <span>+</span> <strong>40% Rata Sumatif</strong> <span>+</span> <strong>20% ASAS/ASAT</strong>
-    &nbsp;·&nbsp; <span>Formatif hingga 8 nilai (F-1..F-8), Sumatif hingga 4 nilai (S-1..S-4). Rata-rata dihitung dari kolom yang terisi.</span>
+    &nbsp;·&nbsp; <span>Formatif hingga 8 nilai (F-1..F-8), Sumatif hingga 6 nilai (S-1..S-6). Rata-rata dihitung dari kolom yang terisi.</span>
   </div>
   <div class="formula-badge pred-info" id="pred-info">🏅 Predikat mengikuti KKM</div>
 
@@ -241,7 +241,7 @@ td .cell-in:focus{background:#dbeafe;border-radius:4px}
           <th rowspan="2" class="fr-nama">Nama Siswa</th>
           <th rowspan="2" class="col-nisn sep">NISN</th>
           <th colspan="9" class="sep">NILAI FORMATIF (40%)</th>
-          <th colspan="5" class="sep">NILAI SUMATIF (40%)</th>
+          <th colspan="7" class="sep">NILAI SUMATIF (40%)</th>
           <th rowspan="2" class="col-sas sep">ASAS/ASAT (20%)</th>
           <th rowspan="2" class="col-rap sep">Nilai Rapor</th>
           <th rowspan="2" class="col-pred">Predikat</th>
@@ -252,6 +252,7 @@ td .cell-in:focus{background:#dbeafe;border-radius:4px}
           <th class="col-f">F-5</th><th class="col-f">F-6</th><th class="col-f">F-7</th><th class="col-f">F-8</th>
           <th class="col-avg">Rata F</th>
           <th class="col-s sep">S-1</th><th class="col-s">S-2</th><th class="col-s">S-3</th><th class="col-s">S-4</th>
+          <th class="col-s">S-5</th><th class="col-s">S-6</th>
           <th class="col-avg">Rata S</th>
         </tr>
       </thead>
@@ -267,6 +268,8 @@ td .cell-in:focus{background:#dbeafe;border-radius:4px}
     <p>Setiap <strong>tahun pelajaran</strong> dan <strong>semester</strong> punya <strong>spreadsheet sendiri</strong> dan <strong>Apps Script sendiri</strong> (Ganjil dan Genap).</p>
     <p><strong>Langkah:</strong> buka tiap spreadsheet → <em>Extensions → Apps Script</em> → tempel <code class="icode">Code.gs</code> yang sesuai → <em>Deploy → New Deployment → Web App</em> (Execute as: Me, Access: Anyone).</p>
     <p>Salin URL Web App dan ID spreadsheet-nya, lalu isi <code class="icode">GAS_URLS</code> dan <code class="icode">SHEET_IDS</code> pada tahun pelajaran yang sesuai di bagian atas script halaman ini (buka komentar contoh <code class="icode">'2027/2028'</code> dst.).</p>
+    <p><strong>Struktur kolom sheet "Daftar Nilai":</strong> A No · B Nama · C NISN · D–K F-1..F-8 · L Rata F · M–R S-1..S-6 · S Rata S · T ASAS/ASAT · U Nilai Rapor · V Predikat · W Keterangan · X kolom bantu NISN pemilik nilai (boleh disembunyikan).</p>
+    <p>Nilai selalu mengikuti <strong>NISN</strong>: jika ada siswa baru atau siswa dihapus sehingga urutan berubah, klik <em>Muat Ulang</em> dan nilai otomatis menyesuaikan posisinya.</p>
     <p>Saat tahun pelajaran atau semester diganti, tabel nilai dan konfigurasi otomatis dikosongkan lalu dimuat ulang dari spreadsheet yang dipilih. Tahun yang belum diisi akan menampilkan pesan "URL belum diisi".</p>
     <div class="modal-actions"><button class="btn btn-primary" onclick="document.getElementById('modal-setup').classList.remove('open')">Mengerti, Tutup</button></div>
   </div>
@@ -280,10 +283,12 @@ const TP_START = 2026, TP_COUNT = 6;   // ubah TP_COUNT jika ingin lebih panjang
 const TP_LIST = Array.from({length: TP_COUNT}, (_, i) => `${TP_START+i}/${TP_START+i+1}`);
 
 /* ═══ ISI URL WEB APP & ID SPREADSHEET PER TAHUN PELAJARAN → SEMESTER ═══
-   Tahun yang belum diisi akan menampilkan pesan "URL belum diisi". */
+   Tahun yang belum diisi akan menampilkan pesan "URL belum diisi".
+   PENTING: setelah mengganti Code.gs, lakukan Deploy → Manage deployments → Edit → New version,
+   agar URL Web App tetap sama. */
 const GAS_URLS = {
   '2026/2027': {
-    Ganjil: "https://script.google.com/macros/s/AKfycbxLr84aXbi7kdRebC0BiYb9bbSMoqAPbP0pXwiUHpoN5EsZihJsj37RGvPSXyu1AEUU/exec",
+    Ganjil: "https://script.google.com/macros/s/AKfycbyBN3xpXdodN5tpor0yplKMi_0sNhPBn9gnxy8dKmEgRgsgxjNZiasRI-bcDInYZAAB/exec",
     Genap:  "https://script.google.com/macros/s/AKfycbxbvmEAaV_1KVWs5WHLEJUGeiKtKG2DEb7f9_B6UstGeWnp0k1ObhCLCIFZFaAKug30/exec"
   }
   // '2027/2028': { Ganjil: "https://script.google.com/macros/s/…/exec", Genap: "…" },
@@ -310,7 +315,7 @@ const CFG_KEYS = ['sekolah','mapel','kelas','guru','kkm'];
 let cfgDirty = new Set(), autoSaveTimer = null, configOpen = true, KKM = 75;
 let gradesDirty = false, busy = false;
 const F_FIELDS = ['f1','f2','f3','f4','f5','f6','f7','f8'];
-const S_FIELDS = ['s1','s2','s3','s4'];
+const S_FIELDS = ['s1','s2','s3','s4','s5','s6'];
 let rows = [], rowId = 0;
 
 const defaultCfg = () => ({ sekolah:'SMK Negeri 1 Maluku Tengah', mapel:'', kelas:'', guru:'', kkm:'75' });
@@ -583,10 +588,10 @@ function filterTable() {
 }
 
 function buildPayload() {
-  return rows.filter(r=>r.nama).map(r => {
+  return rows.filter(r=>r.nama && r.nisn).map(r => {
     const aF = avg(...F_FIELDS.map(f=>r[f])), aS = avg(...S_FIELDS.map(f=>r[f]));
     const rap = raporVal(aF,aS,r.sas), g = grade(rap), k = keterangan(rap);
-    const obj = { nisn: r.nisn || '' };
+    const obj = { nisn: String(r.nisn).trim() };   // NISN = kunci penyimpanan
     F_FIELDS.forEach(f => obj[f] = isBlank(r[f]) ? '' : r[f]);
     obj.avgF = aF || '';
     S_FIELDS.forEach(f => obj[f] = isBlank(r[f]) ? '' : r[f]);
@@ -642,7 +647,13 @@ async function syncToSheets() {
     const res = await fetch(url, { method:'POST', body:JSON.stringify(payload), headers:{'Content-Type':'text/plain'} });
     bar.style.width = '85%';
     const json = await res.json(); bar.style.width = '100%';
-    if (json.status === 'ok') { if (sem===SEM && tp===TP) gradesDirty = false; showToast(`✅ ${json.rows} data tersimpan di T.P. ${tp} Semester ${sem}!`,'success'); }
+    if (json.status === 'ok') {
+      if (sem===SEM && tp===TP) gradesDirty = false;
+      const skipped = payload.length - (json.rows ?? payload.length);
+      showToast(skipped > 0
+        ? `✅ ${json.rows} data tersimpan. ${skipped} siswa tidak ditemukan di sheet (klik Muat Ulang).`
+        : `✅ ${json.rows} data tersimpan di T.P. ${tp} Semester ${sem}!`, 'success');
+    }
     else throw new Error(json.msg || 'Error');
   } catch (err) {
     try {
@@ -669,7 +680,7 @@ function exportExcel() {
     [`Rumus: 40% Rata Formatif + 40% Rata Sumatif + 20% ASAS/ASAT · KKM: ${KKM}`],
     [`Predikat: A ≥ ${fmtN(gb.a)} · B ≥ ${fmtN(gb.b)} · C ≥ ${fmtN(gb.c)} · D < ${fmtN(gb.c)}`],
     [],
-    ['No','Nama Siswa','NISN','F-1','F-2','F-3','F-4','F-5','F-6','F-7','F-8','Rata Formatif','S-1','S-2','S-3','S-4','Rata Sumatif','ASAS/ASAT','Nilai Rapor','Predikat','Keterangan']
+    ['No','Nama Siswa','NISN','F-1','F-2','F-3','F-4','F-5','F-6','F-7','F-8','Rata Formatif','S-1','S-2','S-3','S-4','S-5','S-6','Rata Sumatif','ASAS/ASAT','Nilai Rapor','Predikat','Keterangan']
   ];
   rows.filter(r=>r.nama).forEach((r,i) => {
     const aF = avg(...F_FIELDS.map(f=>r[f])), aS = avg(...S_FIELDS.map(f=>r[f]));
@@ -677,7 +688,7 @@ function exportExcel() {
     info.push([i+1, r.nama, r.nisn, ...F_FIELDS.map(f=>r[f]), aF, ...S_FIELDS.map(f=>r[f]), aS, r.sas, rap, rap!==''?g.label:'', rap!==''?k.label:'']);
   });
   const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(info);
-  ws['!cols'] = [4,26,12,7,7,7,7,7,7,7,7,12,7,7,7,7,12,11,11,9,11].map(w=>({wch:w}));
+  ws['!cols'] = [4,26,12,7,7,7,7,7,7,7,7,12,7,7,7,7,7,7,12,11,11,9,11].map(w=>({wch:w}));
   XLSX.utils.book_append_sheet(wb, ws, `Nilai ${SEM}`);
   XLSX.writeFile(wb, `Daftar_Nilai_${kelas.replace(/\s+/g,'_')}_${TP.replace('/','-')}_${SEM}.xlsx`);
   showToast(`📥 Excel T.P. ${TP} Semester ${SEM} diunduh!`,'success');
@@ -696,5 +707,3 @@ initSemester();
 </script>
 </body>
 </html>
-
-
